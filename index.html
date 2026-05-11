@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Receipt Renamer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+    <script type="module" src="./src/app.js?v=20260511-id2"></script>
+  </head>
+  <body class="min-w-80 bg-stone-100 text-stone-900 antialiased">
+    <main class="mx-auto min-h-screen w-full max-w-[1440px] p-3.5 md:p-6">
+      <header
+        class="flex flex-col gap-4 rounded-lg border border-stone-300 bg-white p-4 shadow-xl shadow-stone-900/10 md:flex-row md:items-center md:justify-between"
+      >
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-teal-100 text-teal-700" aria-hidden="true">
+            <i data-lucide="receipt-text" class="size-5"></i>
+          </span>
+          <h1 class="text-[1.35rem] font-bold leading-tight">Receipt Renamer</h1>
+        </div>
+        <div class="flex flex-wrap justify-end gap-2.5">
+          <button
+            class="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 font-bold text-stone-900 transition hover:border-teal-700 hover:text-teal-800 disabled:cursor-not-allowed disabled:opacity-50 md:flex-none"
+            id="clearButton"
+            type="button"
+            disabled
+          >
+            <i data-lucide="trash-2" class="size-5" aria-hidden="true"></i>
+            Clear
+          </button>
+          <button
+            class="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-teal-700 px-3.5 font-bold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50 md:flex-none"
+            id="downloadButton"
+            type="button"
+            disabled
+          >
+            <i data-lucide="archive" class="size-5" aria-hidden="true"></i>
+            Download ZIP
+          </button>
+        </div>
+      </header>
+
+      <section
+        class="mt-4 grid gap-4 rounded-lg border border-stone-300 bg-white p-4 shadow-xl shadow-stone-900/10 lg:grid-cols-[minmax(0,1fr)_auto]"
+        aria-label="Receipt upload and review"
+      >
+        <div
+          class="relative flex min-h-[142px] flex-col items-stretch gap-4 rounded-lg border border-dashed border-stone-400 bg-stone-200/70 p-5 transition data-[dragging=true]:border-teal-700 data-[dragging=true]:bg-teal-50 md:flex-row md:items-center"
+          id="dropzone"
+          data-dragging="false"
+        >
+          <input class="sr-only" id="fileInput" type="file" accept="application/pdf,.pdf" multiple />
+          <div class="grid size-14 shrink-0 place-items-center rounded-lg bg-teal-100 text-teal-700" aria-hidden="true">
+            <i data-lucide="upload-cloud" class="size-5"></i>
+          </div>
+          <div>
+            <h2 class="text-[1.05rem] font-bold">Drop receipt PDFs</h2>
+            <p class="mt-1.5 text-stone-600">Files stay in this browser tab.</p>
+          </div>
+          <button
+            class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 font-bold text-stone-900 transition hover:border-teal-700 hover:text-teal-800 md:ml-auto"
+            id="browseButton"
+            type="button"
+          >
+            <i data-lucide="folder-open" class="size-5" aria-hidden="true"></i>
+            Add PDFs
+          </button>
+        </div>
+
+        <div class="flex min-w-0 items-stretch gap-2.5 lg:min-w-[318px]" aria-live="polite">
+          <div class="flex-1 rounded-lg border border-stone-300 bg-white p-3.5">
+            <span class="block text-2xl font-extrabold leading-tight" id="totalCount">0</span>
+            <span class="mt-1 block text-sm text-stone-600">Queued</span>
+          </div>
+          <div class="flex-1 rounded-lg border border-stone-300 bg-white p-3.5">
+            <span class="block text-2xl font-extrabold leading-tight" id="readyCount">0</span>
+            <span class="mt-1 block text-sm text-stone-600">Ready</span>
+          </div>
+          <div class="flex-1 rounded-lg border border-stone-300 bg-white p-3.5">
+            <span class="block text-2xl font-extrabold leading-tight" id="needsCount">0</span>
+            <span class="mt-1 block text-sm text-stone-600">Needs fields</span>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="relative mt-4 overflow-hidden rounded-lg border border-stone-300 bg-white shadow-xl shadow-stone-900/10"
+        aria-label="Renamed receipt files"
+      >
+        <div class="flex flex-col gap-2 border-b border-stone-300 p-4 md:flex-row md:items-center md:justify-between">
+          <h2 class="text-base font-bold">Receipts</h2>
+          <span id="notice" class="text-sm text-stone-600">No PDFs queued.</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[1120px] border-collapse">
+            <thead class="bg-stone-50">
+              <tr>
+                <th class="border-b border-stone-300 px-3.5 py-3 text-left text-xs font-extrabold uppercase text-stone-600" scope="col">Original</th>
+                <th class="border-b border-stone-300 px-3.5 py-3 text-left text-xs font-extrabold uppercase text-stone-600" scope="col">Date</th>
+                <th class="border-b border-stone-300 px-3.5 py-3 text-left text-xs font-extrabold uppercase text-stone-600" scope="col">Type</th>
+                <th class="border-b border-stone-300 px-3.5 py-3 text-left text-xs font-extrabold uppercase text-stone-600" scope="col">Invoice ID</th>
+                <th class="border-b border-stone-300 px-3.5 py-3 text-left text-xs font-extrabold uppercase text-stone-600" scope="col">Amount</th>
+                <th class="border-b border-stone-300 px-3.5 py-3 text-left text-xs font-extrabold uppercase text-stone-600" scope="col">ZIP filename</th>
+                <th class="border-b border-stone-300 px-3.5 py-3 text-left text-xs font-extrabold uppercase text-stone-600" scope="col">Status</th>
+                <th class="border-b border-stone-300 px-3.5 py-3 text-left text-xs font-extrabold uppercase text-stone-600" scope="col">
+                  <span class="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="receiptRows"></tbody>
+          </table>
+        </div>
+        <div class="flex min-h-44 items-center justify-center gap-2 text-stone-600" id="emptyState">
+          <i data-lucide="files" class="size-5" aria-hidden="true"></i>
+          <span>No PDFs queued.</span>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
